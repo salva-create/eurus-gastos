@@ -78,6 +78,12 @@
       --tooltip-texto: #16181d;
     }
 
+    /* "hidden" SIEMPRE esconde, aunque otra regla diga display: flex.
+       (Sin esto, el cuadro del tipo de cambio se veía aunque estuviera "escondido") */
+    [hidden] {
+      display: none !important;
+    }
+
     /* ===== Toda la página ===== */
     body {
       font-family: "Segoe UI", Arial, sans-serif;
@@ -308,16 +314,7 @@
       stroke-width: 1.5;
     }
 
-    /* Línea del presupuesto: punteada y gris (es una referencia, no un dato) */
-    .linea-presupuesto {
-      stroke: var(--texto-suave);
-      stroke-width: 1.5;
-      stroke-dasharray: 6 4;
-      pointer-events: none; /* que no estorbe al pasar el mouse por las columnas */
-    }
-
-    /* Halo blanco alrededor de las letras, para leerlas aunque pasen encima de una columna */
-    .texto-presupuesto,
+    /* Halo alrededor de las letras, para leerlas aunque pasen encima de una columna */
     .texto-valor {
       pointer-events: none;
       stroke: var(--tarjeta);
@@ -363,8 +360,9 @@
       border-bottom: 1px solid var(--borde);
     }
 
-    .tabla-meses th:last-child,
-    .tabla-meses td:last-child {
+    /* Las columnas de dinero (todas menos la primera) alineadas a la derecha */
+    .tabla-meses th:not(:first-child),
+    .tabla-meses td:not(:first-child) {
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
@@ -378,22 +376,6 @@
       font-size: 14px;
     }
 
-    /* ===== Presupuesto ===== */
-    .barra-grande {
-      height: 12px;
-      border-radius: 6px;
-      margin-bottom: 6px;
-    }
-
-    /* Colores del semáforo (le ganan al color normal de .barra) */
-    .barra.verde    { background-color: var(--verde); }
-    .barra.amarillo { background-color: var(--amarillo); }
-    .barra.rojo     { background-color: var(--rojo); }
-
-    #texto-presupuesto {
-      margin-bottom: 16px;
-    }
-
     summary {
       cursor: pointer;
       color: var(--acento);
@@ -401,17 +383,17 @@
       font-weight: 600;
     }
 
-    /* Este formulario va en fila (el general va en columna) */
-    .fila-presupuesto {
+    /* Formularios chiquitos en fila: un campo y su botón (el formulario general va en columna) */
+    .fila-corta {
       flex-direction: row;
       margin-top: 10px;
     }
 
-    .fila-presupuesto input {
+    .fila-corta input {
       flex: 1; /* que el campo ocupe todo el espacio que sobre */
     }
 
-    .fila-presupuesto button {
+    .fila-corta button {
       margin-top: 0;
       padding: 10px 16px;
     }
@@ -586,6 +568,24 @@
       display: none; /* si no hay nada que decir, que no ocupe espacio */
     }
 
+    /* ===== Listas de proveedores y aeronaves (tarjeta 🗂️) ===== */
+    .tarjeta details + details {
+      margin-top: 12px; /* separar los dos desplegables */
+    }
+
+    .lista-catalogo {
+      margin: 10px 0 0;
+    }
+
+    .lista-catalogo li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--borde);
+      font-size: 14px;
+    }
+
     /* ===== Selector "Desglose por" ===== */
     .fila-desglose {
       display: flex;
@@ -745,12 +745,6 @@
     <!-- El total del mes visto en dólares (solo para consultar) -->
     <p class="etiqueta texto-dolares" id="texto-dolares"></p>
 
-    <!-- Barra del presupuesto: cuánto llevas de tu límite del mes -->
-    <div class="barra-fondo barra-grande" id="fondo-presupuesto">
-      <div class="barra" id="barra-presupuesto"></div>
-    </div>
-    <p class="etiqueta" id="texto-presupuesto"></p>
-
     <!-- Elegir cómo agrupar el desglose -->
     <div class="fila-desglose">
       <label for="agrupar">Desglose por</label>
@@ -762,21 +756,21 @@
     </div>
 
     <ul id="lista-categorias"></ul>
-
-    <!-- <details> se abre y cierra solito al dar clic en <summary>, ¡sin JavaScript! -->
-    <details id="ajuste-presupuesto">
-      <summary>🎯 Cambiar presupuesto</summary>
-      <form id="form-presupuesto" class="fila-presupuesto">
-        <input type="number" id="campo-presupuesto" min="1" step="1" placeholder="Ej. 3000" required>
-        <button type="submit">Guardar</button>
-      </form>
-    </details>
   </section>
 
   <!-- Gráfica: cuánto gastaste en cada uno de los últimos 6 meses -->
   <section class="tarjeta">
     <h2 class="titulo-tarjeta">📊 Gastos por mes</h2>
-    <p class="etiqueta">Toca una columna para ver ese mes.</p>
+
+    <!-- Ver la gráfica en pesos o en dólares -->
+    <div class="fila-desglose">
+      <label for="moneda-grafica">Ver en</label>
+      <select id="moneda-grafica">
+        <option value="MXN">MXN (pesos)</option>
+        <option value="USD">USD (dólares)</option>
+      </select>
+    </div>
+    <p class="etiqueta" id="aviso-grafica">Toca una columna para ver ese mes.</p>
 
     <div class="grafica-contenedor">
       <!-- SVG = dibujo hecho con figuras (líneas, rectángulos, texto). JavaScript lo llena -->
@@ -789,7 +783,7 @@
       <summary>Ver como tabla</summary>
       <table class="tabla-meses">
         <thead>
-          <tr><th>Mes</th><th>Total</th></tr>
+          <tr><th>Mes</th><th>MXN</th><th>USD</th></tr>
         </thead>
         <tbody id="tabla-meses"></tbody>
       </table>
@@ -822,19 +816,16 @@
     <select id="categoria" required></select>
 
     <label for="aeronave">Aeronave (opcional)</label>
-    <!-- Sugiere las matrículas que ya usaste, igual que el proveedor -->
-    <input type="text" id="aeronave" list="lista-aeronaves" placeholder="Matrícula, ej. XA-ABC" autocapitalize="characters">
-    <datalist id="lista-aeronaves"></datalist>
+    <!-- Se escoge de la lista de "🗂️ Proveedores y aeronaves" (JavaScript llena las opciones) -->
+    <select id="aeronave"></select>
 
     <label for="fecha">Fecha</label>
     <input type="date" id="fecha" required>
 
     <!-- ===== Campos de empresa ===== -->
     <label for="proveedor">Proveedor (opcional)</label>
-    <!-- list="..." conecta el campo con una lista de sugerencias (los proveedores que ya usaste) -->
-    <input type="text" id="proveedor" list="lista-proveedores" placeholder="Ej. ASA, Jet Center, taller">
-
-    <datalist id="lista-proveedores"></datalist>
+    <!-- Igual que la aeronave: se escoge de la lista, para que no haya "ASA", "Asa" y "A.S.A." -->
+    <select id="proveedor"></select>
 
     <label for="metodo">Método de pago</label>
     <select id="metodo" required></select>
@@ -860,6 +851,33 @@
   <h2 id="titulo-lista">Gastos</h2>
   <ul id="lista-gastos"></ul>
 
+  <!-- Las listas para escoger: proveedores y aeronaves (se editan aquí mismo) -->
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">🗂️ Proveedores y aeronaves</h2>
+    <p class="etiqueta">
+      Las listas para escoger en cada gasto. Quitar uno de aquí no cambia los gastos que ya lo usan.
+    </p>
+
+    <details>
+      <summary>🏢 Proveedores (<span id="cuenta-proveedores">0</span>)</summary>
+      <ul class="lista-catalogo" id="catalogo-proveedores"></ul>
+      <form id="form-nuevo-proveedor" class="fila-corta">
+        <input type="text" id="nuevo-proveedor" placeholder="Nuevo proveedor" aria-label="Nuevo proveedor" required>
+        <button type="submit">Agregar</button>
+      </form>
+    </details>
+
+    <details>
+      <summary>✈️ Aeronaves (<span id="cuenta-aeronaves">0</span>)</summary>
+      <ul class="lista-catalogo" id="catalogo-aeronaves"></ul>
+      <form id="form-nueva-aeronave" class="fila-corta">
+        <input type="text" id="nueva-aeronave" placeholder="Matrícula, ej. XA-ABC" aria-label="Nueva matrícula"
+               autocapitalize="characters" required>
+        <button type="submit">Agregar</button>
+      </form>
+    </details>
+  </section>
+
   <!-- Ajustes: el token de Banxico para traer el tipo de cambio solo -->
   <section class="tarjeta">
     <h2 class="titulo-tarjeta">⚙️ Tipo de cambio automático</h2>
@@ -872,7 +890,7 @@
         la app le pregunta directo. Se guarda solo en este dispositivo, nunca en el código.
       </p>
       <p class="etiqueta" id="estado-token"></p>
-      <form id="form-token" class="fila-presupuesto">
+      <form id="form-token" class="fila-corta">
         <input type="password" id="campo-token" placeholder="Pega aquí tu token" autocomplete="off" required>
         <button type="submit">Guardar</button>
       </form>
@@ -942,6 +960,18 @@
     // Al abrir la página, sacamos los gastos guardados (o un arreglo vacío si no hay nada)
     const gastos = cargarGastos();
 
+    // Las listas para escoger. La inicial es la que nos pasó Eurus; después se editan en la app
+    const CLAVE_CATALOGO = "empresa-catalogo";
+    const CATALOGO_INICIAL = {
+      proveedores: ["Preflight (taller)", "Continental", "AeroVision", "VELTRAT AVIATION"],
+      aeronaves: ["XA-RUV", "XA-JNR", "XA-NSN", "FLOTA"], // FLOTA = gasto de toda la flota, no de un avión
+    };
+    // Si cambiamos la lista inicial, subimos este número para que los dispositivos
+    // que YA tenían una lista guardada reciban los nuevos (una sola vez)
+    const CATALOGO_VERSION = 2;
+    const catalogo = cargarCatalogo(); // { proveedores: [...], aeronaves: [...] }
+    const OPCION_NUEVO = "__nuevo__";  // el "valor" de la opción "➕ Agregar nuevo…"
+
     // ¿Qué gasto estamos editando? null = ninguno (estamos en modo "agregar")
     let idEditando = null;
 
@@ -955,12 +985,18 @@
     // Número de la última consulta a Banxico: si llegan dos respuestas, solo vale la más nueva
     let consultaActual = 0;
 
+    // El historial del robot ([{ fecha, valor }, ...]); se llena al abrir la app
+    let historialTc = [];
+
+    // ¿En qué moneda se ve la gráfica? Se recuerda para la próxima vez
+    const CLAVE_MONEDA_GRAFICA = "empresa-moneda-grafica";
+    let monedaGrafica = leerDelCajon(CLAVE_MONEDA_GRAFICA) === "USD" ? "USD" : "MXN";
+
     // ¿Qué mes estamos viendo? Empieza en el mes de hoy, por ejemplo "2026-12"
     let mesViendo = mesDe(fechaDeHoy());
 
-    // El presupuesto se guarda en OTRO cajón, aparte de los gastos
-    const CLAVE_PRESUPUESTO = "empresa-presupuesto";
-    let presupuesto = cargarPresupuesto(); // un número, o null si nunca lo has puesto
+    // (El presupuesto se quitó a petición de Eurus. Su cajón viejo, "empresa-presupuesto",
+    // ya no se lee: si existe, simplemente se ignora)
 
     // ===== 2. ENCONTRAR LAS PIEZAS DEL HTML =====
     const formulario = document.getElementById("form-gasto");
@@ -969,11 +1005,9 @@
     const campoFecha = document.getElementById("fecha");
     const campoNota = document.getElementById("nota");
     const campoProveedor = document.getElementById("proveedor");
-    const listaProveedores = document.getElementById("lista-proveedores");
     const campoMetodo = document.getElementById("metodo");
     const campoFactura = document.getElementById("factura");
     const campoAeronave = document.getElementById("aeronave");
-    const listaAeronaves = document.getElementById("lista-aeronaves");
     const campoPrioridad = document.getElementById("prioridad");
     const campoMoneda = document.getElementById("moneda");
     const campoTipoCambio = document.getElementById("tipo-cambio");
@@ -983,6 +1017,8 @@
     const textoDolares = document.getElementById("texto-dolares");
     const campoToken = document.getElementById("campo-token");
     const estadoToken = document.getElementById("estado-token");
+    const avisoGrafica = document.getElementById("aviso-grafica");
+    const selectorMonedaGrafica = document.getElementById("moneda-grafica");
     const textoFacturas = document.getElementById("texto-facturas");
     const lista = document.getElementById("lista-gastos");
     const nombreMes = document.getElementById("nombre-mes");
@@ -996,12 +1032,6 @@
     const tablaMeses = document.getElementById("tabla-meses");
     const botonGuardar = document.getElementById("boton-guardar");
     const botonCancelar = document.getElementById("boton-cancelar");
-    const fondoPresupuesto = document.getElementById("fondo-presupuesto");
-    const barraPresupuesto = document.getElementById("barra-presupuesto");
-    const textoPresupuesto = document.getElementById("texto-presupuesto");
-    const ajustePresupuesto = document.getElementById("ajuste-presupuesto");
-    const formPresupuesto = document.getElementById("form-presupuesto");
-    const campoPresupuesto = document.getElementById("campo-presupuesto");
     const botonExportar = document.getElementById("boton-exportar");
     const botonImportar = document.getElementById("boton-importar");
     const campoImportar = document.getElementById("campo-importar");
@@ -1112,71 +1142,172 @@
       return prioridades.find((p) => p.nombre === nombre).emoji;
     }
 
-    // Llena una lista de sugerencias con los valores que ya usaste (sin repetir).
-    // La misma función sirve para proveedores y para aeronaves: solo cambia el "campo"
-    function llenarSugerencias(listaHtml, campo) {
-      const valores = new Set(); // un Set es una lista que NO permite repetidos
-      for (const gasto of gastos) {
-        if (gasto[campo] !== "") {
-          valores.add(gasto[campo]);
+    // ----- Catálogo: las listas de proveedores y aeronaves -----
+
+    // Limpia una lista: quita vacíos y repetidos, y la ordena de la A a la Z.
+    // "limpiar" es una FUNCIÓN que recibimos como dato: para proveedores quita espacios,
+    // para matrículas además las pasa a mayúsculas
+    function limpiarLista(lista, limpiar) {
+      const unicos = new Map(); // clave en minúsculas, para que "asa" y "ASA" no se repitan
+      for (const elemento of lista) {
+        const limpio = limpiar(String(elemento));
+        if (limpio !== "" && !unicos.has(limpio.toLowerCase())) {
+          unicos.set(limpio.toLowerCase(), limpio);
         }
       }
-      listaHtml.replaceChildren();
-      for (const valor of [...valores].sort()) {
-        const opcion = document.createElement("option");
-        opcion.value = valor;
-        listaHtml.appendChild(opcion);
+      return [...unicos.values()].sort((a, b) => a.localeCompare(b, "es")); // orden alfabético en español
+    }
+
+    function quitarEspacios(texto) {
+      return texto.trim();
+    }
+
+    // Lee las listas guardadas. La PRIMERA vez arma la lista inicial de Eurus
+    // y le agrega los proveedores y aeronaves que ya se usaron en gastos anteriores
+    function cargarCatalogo() {
+      const texto = leerDelCajon(CLAVE_CATALOGO);
+      let guardado = null;
+      if (texto !== null) {
+        try {
+          guardado = JSON.parse(texto);
+        } catch (error) {
+          guardado = null; // algo raro en el cajón: empezar con la lista inicial
+        }
       }
-    }
+      const hayGuardado = guardado !== null && Array.isArray(guardado.proveedores) && Array.isArray(guardado.aeronaves);
 
-    function actualizarSugerencias() {
-      llenarSugerencias(listaProveedores, "proveedor");
-      llenarSugerencias(listaAeronaves, "aeronave");
-    }
-
-    // Lee el presupuesto guardado (localStorage lo guarda como texto: "3000")
-    function cargarPresupuesto() {
-      const texto = leerDelCajon(CLAVE_PRESUPUESTO);
-      if (texto === null) {
-        return null;
+      if (hayGuardado && guardado.version === CATALOGO_VERSION) {
+        // Lo normal: usar la lista tal como la dejó el usuario (con lo que agregó y quitó)
+        return {
+          proveedores: limpiarLista(guardado.proveedores, quitarEspacios),
+          aeronaves: limpiarLista(guardado.aeronaves, limpiarMatricula),
+          version: CATALOGO_VERSION,
+        };
       }
-      return Number(texto); // "3000" → 3000
+
+      // Primera vez, o la lista guardada es de una versión anterior ("migración"):
+      // juntar lo que ya había + la lista inicial de Eurus + lo usado en gastos anteriores.
+      // limpiarLista quita los repetidos, así que nada sale dos veces
+      const base = hayGuardado ? guardado : { proveedores: [], aeronaves: [] };
+      const resultado = {
+        proveedores: limpiarLista(
+          [...base.proveedores, ...CATALOGO_INICIAL.proveedores, ...gastos.map((g) => g.proveedor)], quitarEspacios),
+        aeronaves: limpiarLista(
+          [...base.aeronaves, ...CATALOGO_INICIAL.aeronaves, ...gastos.map((g) => g.aeronave)], limpiarMatricula),
+        version: CATALOGO_VERSION,
+      };
+      // Guardarla ya con la versión nueva, para que esta mezcla pase UNA sola vez
+      // (si después quitas uno de la lista inicial, no vuelve a aparecer)
+      guardarEnCajon(CLAVE_CATALOGO, JSON.stringify(resultado));
+      return resultado;
     }
 
-    // Dibuja la barra del presupuesto y el mensaje de cuánto te queda
-    function mostrarPresupuesto(total) {
-      if (presupuesto === null) {
-        fondoPresupuesto.hidden = true;
-        textoPresupuesto.textContent = "Aún no tienes presupuesto. Ponle uno abajo 👇";
+    function guardarCatalogo() {
+      guardarEnCajon(CLAVE_CATALOGO, JSON.stringify(catalogo)); // incluye la "version"
+    }
+
+    // Llena un <select> con una lista. Si el gasto que editas trae un valor que YA NO está
+    // en la lista (lo quitaste), se agrega aparte para no perderlo sin querer
+    function llenarSelect(select, lista, textoVacio, valorActual) {
+      if (valorActual === OPCION_NUEVO) {
+        valorActual = ""; // la opción "➕ Agregar nuevo…" no es un valor de verdad
+      }
+      select.replaceChildren();
+      const vacio = new Option(textoVacio, "");
+      vacio.defaultSelected = true; // a esta regresa formulario.reset()
+      select.add(vacio);
+      for (const elemento of lista) {
+        select.add(new Option(elemento, elemento)); // new Option(texto que se ve, valor)
+      }
+      if (valorActual !== "" && !lista.includes(valorActual)) {
+        select.add(new Option(valorActual + " (ya no está en la lista)", valorActual));
+      }
+      // Al final, la opción para agregar uno nuevo sin salir del formulario
+      select.add(new Option("➕ Agregar nuevo…", OPCION_NUEVO));
+      select.value = valorActual;
+      select.dataset.anterior = valorActual; // para regresar a este si cancelas
+    }
+
+    // Cuando eliges "➕ Agregar nuevo…" en el selector del gasto: preguntar el nombre,
+    // agregarlo a la lista y dejarlo ya elegido
+    function agregarDesdeSelect(select, tipo, limpiar, pregunta) {
+      if (select.value !== OPCION_NUEVO) {
+        select.dataset.anterior = select.value; // recordar lo que eligió
         return;
       }
-
-      fondoPresupuesto.hidden = false;
-      const porcentaje = Math.round((total / presupuesto) * 100);
-
-      // La barra nunca pasa del 100% (si no, se saldría de la tarjeta)
-      barraPresupuesto.style.width = Math.min(porcentaje, 100) + "%";
-
-      // Semáforo: elegir el color según qué tanto llevas
-      barraPresupuesto.classList.remove("verde", "amarillo", "rojo");
-      if (porcentaje >= 100) {
-        barraPresupuesto.classList.add("rojo");
-      } else if (porcentaje >= 80) {
-        barraPresupuesto.classList.add("amarillo");
-      } else {
-        barraPresupuesto.classList.add("verde");
+      const limpio = limpiar(prompt(pregunta) || ""); // prompt() da null si cancelas
+      if (limpio === "") {
+        select.value = select.dataset.anterior || ""; // canceló: regresar a lo que estaba
+        return;
       }
-
-      // Mensaje
-      if (total > presupuesto) {
-        textoPresupuesto.textContent =
-          "⚠️ Te pasaste por " + formatearDinero(total - presupuesto) +
-          " (" + porcentaje + "% de " + formatearDinero(presupuesto) + ")";
-      } else {
-        textoPresupuesto.textContent =
-          "Te quedan " + formatearDinero(presupuesto - total) +
-          " de " + formatearDinero(presupuesto) + " (" + porcentaje + "% usado)";
+      // Si ya existía (aunque con otras mayúsculas), usar el que ya está en la lista
+      let elegido = catalogo[tipo].find((x) => x.toLowerCase() === limpio.toLowerCase());
+      if (elegido === undefined) {
+        catalogo[tipo] = limpiarLista([...catalogo[tipo], limpio], limpiar);
+        guardarCatalogo();
+        elegido = limpio;
       }
+      mostrarCatalogo();        // redibujar la tarjeta 🗂️ y los selectores...
+      select.value = elegido;   // ...y dejar elegido el nuevo
+      select.dataset.anterior = elegido;
+    }
+
+    // Vuelve a llenar los dos selectores del formulario, conservando lo que ya estaba elegido
+    function actualizarSelects(proveedor = campoProveedor.value, aeronave = campoAeronave.value) {
+      llenarSelect(campoProveedor, catalogo.proveedores, "— Sin proveedor —", proveedor);
+      llenarSelect(campoAeronave, catalogo.aeronaves, "— Sin aeronave —", aeronave);
+    }
+
+    // Dibuja una de las listas de la tarjeta "🗂️", cada elemento con su ✕ para quitarlo
+    function dibujarListaCatalogo(tipo, ul, cuenta, nombreSingular) {
+      ul.replaceChildren();
+      cuenta.textContent = catalogo[tipo].length;
+      for (const elemento of catalogo[tipo]) {
+        const li = document.createElement("li");
+        const nombre = document.createElement("span");
+        nombre.textContent = elemento;
+
+        const botonQuitar = document.createElement("button");
+        botonQuitar.type = "button";
+        botonQuitar.className = "boton-icono boton-borrar";
+        botonQuitar.textContent = "✕";
+        botonQuitar.setAttribute("aria-label", "Quitar " + elemento);
+        botonQuitar.addEventListener("click", function () {
+          if (confirm("¿Quitar " + nombreSingular + " \"" + elemento + "\" de la lista?\nLos gastos que ya lo usan no cambian.")) {
+            catalogo[tipo] = catalogo[tipo].filter((x) => x !== elemento);
+            guardarCatalogo();
+            mostrarCatalogo();
+          }
+        });
+
+        li.appendChild(nombre);
+        li.appendChild(botonQuitar);
+        ul.appendChild(li);
+      }
+    }
+
+    function mostrarCatalogo() {
+      dibujarListaCatalogo("proveedores", document.getElementById("catalogo-proveedores"),
+        document.getElementById("cuenta-proveedores"), "el proveedor");
+      dibujarListaCatalogo("aeronaves", document.getElementById("catalogo-aeronaves"),
+        document.getElementById("cuenta-aeronaves"), "la aeronave");
+      actualizarSelects();
+    }
+
+    // Agrega un elemento nuevo a una lista (si no estaba ya)
+    function agregarAlCatalogo(tipo, texto, limpiar) {
+      const limpio = limpiar(texto);
+      if (limpio === "") {
+        return false;
+      }
+      if (catalogo[tipo].some((x) => x.toLowerCase() === limpio.toLowerCase())) {
+        alert("\"" + limpio + "\" ya está en la lista.");
+        return false;
+      }
+      catalogo[tipo] = limpiarLista([...catalogo[tipo], limpio], limpiar);
+      guardarCatalogo();
+      mostrarCatalogo();
+      return true;
     }
 
     // ----- Respaldo -----
@@ -1185,9 +1316,10 @@
     function crearRespaldo() {
       return {
         app: "gastos-empresa",  // para reconocer que el archivo es de esta app
-        version: 1,             // por si algún día cambia el formato
+        version: 2,             // v2: sin presupuesto, y con las listas de proveedores y aeronaves
         creado: fechaDeHoy(),
-        presupuesto: presupuesto,
+        proveedores: catalogo.proveedores,
+        aeronaves: catalogo.aeronaves,
         gastos: gastos,
       };
     }
@@ -1236,9 +1368,15 @@
         }
       }
 
-      const p = respaldo.presupuesto;
-      if (p !== null && p !== undefined && (typeof p !== "number" || p <= 0)) {
-        return "El presupuesto del archivo no es válido.";
+      // (Los respaldos viejos traen "presupuesto": ya no se usa, así que ni lo revisamos)
+
+      // Las listas son opcionales (los respaldos v1 no las traen), pero si vienen, que sean texto
+      for (const nombreLista of ["proveedores", "aeronaves"]) {
+        const listaDelArchivo = respaldo[nombreLista];
+        if (listaDelArchivo !== undefined &&
+            !(Array.isArray(listaDelArchivo) && listaDelArchivo.every((x) => typeof x === "string"))) {
+          return "La lista de " + nombreLista + " del archivo no es válida.";
+        }
       }
 
       return null; // ¡todo bien!
@@ -1272,16 +1410,15 @@
         gastos.push(nuevo);
       }
 
-      // Presupuesto: usar el del archivo, o quitarlo si el archivo no traía
-      if (typeof respaldo.presupuesto === "number") {
-        presupuesto = respaldo.presupuesto;
-        guardarEnCajon(CLAVE_PRESUPUESTO, presupuesto);
-        campoPresupuesto.value = presupuesto;
-      } else {
-        presupuesto = null;
-        borrarDelCajon(CLAVE_PRESUPUESTO);
-        campoPresupuesto.value = "";
+      // Listas: si el archivo las trae, usar las suyas; si no (respaldo viejo), conservar las actuales
+      if (Array.isArray(respaldo.proveedores)) {
+        catalogo.proveedores = limpiarLista(respaldo.proveedores, (x) => x.trim());
       }
+      if (Array.isArray(respaldo.aeronaves)) {
+        catalogo.aeronaves = limpiarLista(respaldo.aeronaves, limpiarMatricula);
+      }
+      guardarCatalogo();
+      mostrarCatalogo();
 
       guardarGastos();
       mostrarResumen();
@@ -1325,10 +1462,10 @@
       campoCategoria.value = gasto.categoria;
       campoFecha.value = gasto.fecha;
       campoNota.value = gasto.nota;
-      campoProveedor.value = gasto.proveedor;
+      // Los selectores se rellenan con SU proveedor y SU aeronave (aunque ya no estén en la lista)
+      actualizarSelects(gasto.proveedor, gasto.aeronave);
       campoMetodo.value = gasto.metodo;
       campoFactura.checked = gasto.factura; // las casillas usan .checked (true/false), no .value
-      campoAeronave.value = gasto.aeronave;
       campoPrioridad.value = gasto.prioridad;
 
       botonGuardar.textContent = "Guardar cambios";
@@ -1352,6 +1489,7 @@
       campoFecha.value = fechaDeHoy();
       tipoCambioDelGasto = false;
       actualizarBloqueUsd(); // reset() regresa la moneda a MXN: esconder el tipo de cambio
+      actualizarSelects("", ""); // quitar la opción "(ya no está en la lista)" si había una
 
       botonGuardar.textContent = "Agregar gasto";
       botonCancelar.hidden = true;
@@ -1430,7 +1568,7 @@
     // así 1 unidad = 1 píxel y las letras no se encogen en el celular
     let ANCHO = 400;
     const ALTO = 200;
-    const MARGEN_IZQ = 48;   // espacio para los números del eje ($1,000)
+    const MARGEN_IZQ = 58;   // espacio para los números del eje ($1,000 o US$10K)
     const MARGEN_DER = 8;
     const MARGEN_ARRIBA = 22; // espacio para el número arriba de la columna
     const MARGEN_ABAJO = 24;  // espacio para los nombres de los meses
@@ -1454,6 +1592,48 @@
         }
       }
       return total;
+    }
+
+    // El tipo de cambio de una fecha, con el historial del robot:
+    // el de ese día, o el último publicado antes (fines de semana y festivos).
+    // Si la fecha es más vieja que todo el historial, usamos el más viejo que tengamos (el más cercano).
+    // Sin historial, el último tipo de cambio guardado. Sin nada: null
+    function tipoCambioDeFecha(fecha) {
+      if (historialTc.length > 0) {
+        let elegido = historialTc[0];
+        for (const dia of historialTc) {
+          if (dia.fecha <= fecha) {
+            elegido = dia;
+          } else {
+            break;
+          }
+        }
+        return elegido.valor;
+      }
+      const ultimo = leerUltimoTipoCambio();
+      return ultimo !== null ? ultimo.valor : null;
+    }
+
+    // Suma lo gastado en un mes, en DÓLARES: "2026-12" → 1503.50 (o null si no se puede convertir)
+    // - Gasto en dólares: sus dólares originales, tal cual
+    // - Gasto en pesos: convertido con el tipo de cambio de SU fecha
+    function totalDelMesUsd(mes) {
+      let total = 0;
+      for (const gasto of gastos) {
+        if (mesDe(gasto.fecha) !== mes) {
+          continue;
+        }
+        if (gasto.moneda === "USD") {
+          total += gasto.montoOriginal;
+        } else {
+          const tipoCambio = tipoCambioDeFecha(gasto.fecha);
+          if (tipoCambio === null) {
+            return null; // no hay con qué convertir
+          }
+          total += gasto.monto / tipoCambio;
+        }
+      }
+      return Math.round(total * 100) / 100;
     }
 
     // Los 6 meses que muestra la gráfica (del más viejo al más nuevo)
@@ -1519,10 +1699,10 @@
       );
     }
 
-    function mostrarTooltip(xCentro, yArriba, mes, total) {
+    function mostrarTooltip(xCentro, yArriba, mes, texto) {
       tooltip.replaceChildren(); // vaciarlo
       const valor = document.createElement("strong");
-      valor.textContent = formatearDinero(total);
+      valor.textContent = texto;
       const nombre = document.createElement("span");
       nombre.textContent = nombreDelMes(mes);
       tooltip.appendChild(valor);
@@ -1559,12 +1739,20 @@
       const meses = mesesDeLaGrafica();
       const totales = meses.map(totalDelMes); // [0, 0, 120, 999, 634, 0]
 
-      // ¿Hasta dónde llega el eje? Hasta el mes más alto... o el presupuesto, si es mayor
-      let maximo = Math.max(...totales);
-      if (presupuesto !== null && presupuesto > maximo) {
-        maximo = presupuesto;
-      }
-      const escala = escalaBonita(maximo);
+      // ¿En qué moneda dibujamos? En dólares solo si hay con qué convertir
+      const totalesUsd = meses.map(totalDelMesUsd);       // null si algún gasto no se pudo convertir
+      const sePuedeUsd = totalesUsd.every((t) => t !== null);
+      const enDolares = monedaGrafica === "USD" && sePuedeUsd;
+      const valores = enDolares ? totalesUsd : totales;   // lo que miden las columnas
+      const formatear = enDolares ? formatearDolares : formatearDinero;
+      avisoGrafica.textContent = monedaGrafica === "USD" && !sePuedeUsd
+        ? "⚠️ Todavía no hay tipo de cambio para convertir: se muestra en pesos."
+        : enDolares
+          ? "En dólares, con el tipo de cambio del DOF del día de cada gasto. Toca una columna para ver ese mes."
+          : "Toca una columna para ver ese mes.";
+
+      // ¿Hasta dónde llega el eje? Hasta el mes más alto
+      const escala = escalaBonita(Math.max(...valores));
 
       const altoDibujo = ALTO - MARGEN_ARRIBA - MARGEN_ABAJO;
       const anchoDibujo = ANCHO - MARGEN_IZQ - MARGEN_DER;
@@ -1590,7 +1778,7 @@
           x: MARGEN_IZQ - 6, y: yDe(valor) + 4,
           "text-anchor": "end", // alinear a la derecha
         });
-        numero.textContent = formatearEje(valor);
+        numero.textContent = (enDolares ? "US" : "") + formatearEje(valor);
         grafica.appendChild(numero);
       }
 
@@ -1600,7 +1788,7 @@
 
       for (let i = 0; i < meses.length; i++) {
         const mes = meses[i];
-        const total = totales[i];
+        const total = valores[i]; // en pesos o en dólares, según el selector
         const esElegido = mes === mesViendo;
         const xCentro = MARGEN_IZQ + banda * i + banda / 2;
         const alto = baseY - yDe(total);
@@ -1611,7 +1799,7 @@
           tabindex: 0,          // que se pueda llegar con la tecla Tab
           role: "button",
           "data-mes": mes,
-          "aria-label": nombreDelMes(mes) + ": " + formatearDinero(total),
+          "aria-label": nombreDelMes(mes) + ": " + formatear(total),
         });
 
         grupo.appendChild(crearFigura("rect", {
@@ -1643,14 +1831,17 @@
             x: xCentro, y: yDe(total) - 6,
             "text-anchor": "middle",
           });
-          valor.textContent = formatearDinero(total);
+          valor.textContent = formatear(total);
           grupo.appendChild(valor);
         }
 
-        // Mouse y teclado
-        grupo.addEventListener("pointerenter", function () { mostrarTooltip(xCentro, yDe(total), mes, total); });
+        // Mouse y teclado (el tooltip muestra las DOS monedas)
+        const textoTooltip = enDolares
+          ? formatearDolares(total) + " · " + formatearDinero(totales[i])
+          : formatearDinero(total) + (totalesUsd[i] !== null ? " · " + formatearDolares(totalesUsd[i]) : "");
+        grupo.addEventListener("pointerenter", function () { mostrarTooltip(xCentro, yDe(total), mes, textoTooltip); });
         grupo.addEventListener("pointerleave", ocultarTooltip);
-        grupo.addEventListener("focus", function () { mostrarTooltip(xCentro, yDe(total), mes, total); });
+        grupo.addEventListener("focus", function () { mostrarTooltip(xCentro, yDe(total), mes, textoTooltip); });
         grupo.addEventListener("blur", ocultarTooltip);
         grupo.addEventListener("click", function () { irAlMes(mes); });
         grupo.addEventListener("keydown", function (evento) {
@@ -1663,32 +1854,19 @@
         grafica.appendChild(grupo);
       }
 
-      // 3) Línea del presupuesto (encima de las columnas)
-      if (presupuesto !== null) {
-        grafica.appendChild(crearFigura("line", {
-          class: "linea-presupuesto",
-          x1: MARGEN_IZQ, x2: ANCHO - MARGEN_DER,
-          y1: yDe(presupuesto), y2: yDe(presupuesto),
-        }));
-        const textoLimite = crearFigura("text", {
-          class: "texto-eje texto-presupuesto",
-          x: ANCHO - MARGEN_DER, y: yDe(presupuesto) - 5,
-          "text-anchor": "end",
-        });
-        textoLimite.textContent = "Presupuesto " + formatearEje(presupuesto);
-        grafica.appendChild(textoLimite);
-      }
-
-      // 4) La tabla con los mismos datos
+      // 3) La tabla con los mismos datos, en las DOS monedas
       tablaMeses.replaceChildren();
       for (let i = 0; i < meses.length; i++) {
         const fila = document.createElement("tr");
         const celdaMes = document.createElement("td");
         celdaMes.textContent = nombreDelMes(meses[i]);
-        const celdaTotal = document.createElement("td");
-        celdaTotal.textContent = formatearDinero(totales[i]);
+        const celdaPesos = document.createElement("td");
+        celdaPesos.textContent = formatearDinero(totales[i]);
+        const celdaDolares = document.createElement("td");
+        celdaDolares.textContent = totalesUsd[i] !== null ? formatearDolares(totalesUsd[i]) : "—";
         fila.appendChild(celdaMes);
-        fila.appendChild(celdaTotal);
+        fila.appendChild(celdaPesos);
+        fila.appendChild(celdaDolares);
         tablaMeses.appendChild(fila);
       }
     }
@@ -1753,8 +1931,7 @@
         : "💵 ≈ " + formatearDolares(Math.round((total / ultimo.valor) * 100) / 100) +
           " (a " + ultimo.valor.toFixed(4) + " del " + fechaBonita(ultimo.fecha) + ")";
 
-      // Presupuesto y gráfica (van ANTES del "return" de abajo, para que también se vean con $0)
-      mostrarPresupuesto(total);
+      // La gráfica (va ANTES del "return" de abajo, para que también se vea con $0)
       mostrarGrafica();
 
       // Dibujar una barra por cada categoría que tenga gastos
@@ -1801,7 +1978,6 @@
     // Borra la lista de la pantalla y la vuelve a dibujar con los gastos del mes que estás viendo
     function mostrarGastos() {
       lista.innerHTML = "";
-      actualizarSugerencias(); // por si apareció un proveedor o una aeronave nueva
 
       const delMes = gastosDelMesViendo();
       tituloLista.textContent = "Gastos de " + nombreDelMes(mesViendo);
@@ -1918,12 +2094,36 @@
     // Poner la fecha de hoy por defecto
     campoFecha.value = fechaDeHoy();
 
-    // Si ya hay presupuesto, mostrarlo en su campo; si no, dejar el cuadro abierto
-    if (presupuesto === null) {
-      ajustePresupuesto.open = true;
-    } else {
-      campoPresupuesto.value = presupuesto;
-    }
+    // Llenar las listas de proveedores y aeronaves (la tarjeta 🗂️ y los selectores del formulario)
+    mostrarCatalogo();
+
+    // Agregar uno nuevo desde el MISMO selector del gasto ("➕ Agregar nuevo…")
+    campoProveedor.addEventListener("change", function () {
+      agregarDesdeSelect(campoProveedor, "proveedores", quitarEspacios, "Nombre del nuevo proveedor:");
+    });
+    campoAeronave.addEventListener("change", function () {
+      agregarDesdeSelect(campoAeronave, "aeronaves", limpiarMatricula, "Matrícula de la nueva aeronave (ej. XA-ABC):");
+    });
+
+    // Agregar un proveedor o una aeronave nueva desde la tarjeta 🗂️
+    document.getElementById("form-nuevo-proveedor").addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      const campo = document.getElementById("nuevo-proveedor");
+      if (agregarAlCatalogo("proveedores", campo.value, quitarEspacios)) {
+        campo.value = "";
+      }
+    });
+
+    document.getElementById("form-nueva-aeronave").addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      const campo = document.getElementById("nueva-aeronave");
+      if (agregarAlCatalogo("aeronaves", campo.value, limpiarMatricula)) {
+        campo.value = "";
+      }
+    });
+
+    // La gráfica arranca en la moneda que elegiste la última vez
+    selectorMonedaGrafica.value = monedaGrafica;
 
     // Dibujar el resumen y los gastos que ya estaban guardados
     mostrarResumen();
@@ -2249,6 +2449,7 @@
       const estadoRobot = document.getElementById("estado-robot");
       try {
         const datos = await leerArchivoRobot();
+        historialTc = datos.historial; // para convertir la gráfica a dólares con el tipo de cambio de cada día
         estadoRobot.textContent = "🤖 Robot del DOF: dólar a " + datos.ultimo.valor.toFixed(4) +
           " (publicado el " + fechaBonita(datos.ultimo.fecha) + "). Revisado: " + datos.actualizado + ".";
         guardarUltimoTipoCambio(datos.ultimo.valor, datos.ultimo.fecha, true); // el oficial gana
@@ -2282,13 +2483,11 @@
       terminarEdicion(); // salir sin guardar nada
     });
 
-    // ===== 7. GUARDAR EL PRESUPUESTO =====
-    formPresupuesto.addEventListener("submit", function (evento) {
-      evento.preventDefault();
-      presupuesto = Number(campoPresupuesto.value);
-      guardarEnCajon(CLAVE_PRESUPUESTO, presupuesto); // se guarda como texto solito
-      mostrarResumen();               // recalcular la barra con el nuevo límite
-      ajustePresupuesto.open = false; // cerrar el cuadro
+    // ===== 7. GRÁFICA EN PESOS O EN DÓLARES =====
+    selectorMonedaGrafica.addEventListener("change", function () {
+      monedaGrafica = selectorMonedaGrafica.value;
+      guardarEnCajon(CLAVE_MONEDA_GRAFICA, monedaGrafica); // recordarlo para la próxima vez
+      mostrarGrafica(); // solo cambia cómo se dibuja: los datos son los mismos
     });
 
     // ===== 8. DESCARGAR RESPALDO =====
