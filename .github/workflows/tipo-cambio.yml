@@ -1,1 +1,39 @@
-notepad "C:\Users\GEORGE SALVA\claude\gastos-empresa\.github\workflows\tipo-cambio.yml"
+# 🤖 Robot del tipo de cambio
+# GitHub lee este archivo y corre el robot en SUS servidores (gratis).
+# Ahí no existe el CORS: eso es solo de los navegadores.
+
+name: Tipo de cambio del DOF
+
+on:
+  schedule:
+    # "cron" = horario. Formato: minuto hora día mes día-de-la-semana, en hora UTC.
+    # 14:30 UTC = 8:30 am en CDMX, y 18:30 UTC = 12:30 pm (por si en la mañana no había salido),
+    # de lunes (1) a viernes (5), que es cuando publica el DOF
+    - cron: "30 14 * * 1-5"
+    - cron: "30 18 * * 1-5"
+  workflow_dispatch: # agrega un botón "Run workflow" para correrlo cuando tú quieras
+
+permissions:
+  contents: write # el robot necesita permiso para guardar tipo-cambio.json en el repositorio
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar los archivos del repositorio
+        uses: actions/checkout@v4
+
+      - name: Leer el DOF y actualizar tipo-cambio.json
+        run: python robot/tipo_cambio.py tipo-cambio.json
+
+      - name: Guardar el cambio (solo si hay un tipo de cambio nuevo)
+        run: |
+          git config user.name "robot-tipo-de-cambio"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tipo-cambio.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios: el tipo de cambio de hoy ya estaba guardado."
+          else
+            git commit -m "Tipo de cambio del DOF: $(date -u +%Y-%m-%d)"
+            git push
+          fi
