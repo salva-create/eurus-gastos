@@ -1,9 +1,9 @@
 {
  "fuente": "Diario Oficial de la Federación (dof.gob.mx), tipo de cambio del dólar",
- "actualizado": "2026-12-29 09:19 (hora CDMX)",
+ "actualizado": "2026-12-30 09:17 (hora CDMX)",
  "ultimo": {
-  "fecha": "2026-12-29",
-  "valor": 19.9152
+  "fecha": "2026-12-30",
+  "valor": 19.8885
  },
  "historial": [
   {
@@ -353,6 +353,10 @@
   {
    "fecha": "2026-12-29",
    "valor": 19.9152
+  },
+  {
+   "fecha": "2026-12-30",
+   "valor": 19.8885
   }
  ]
 }
